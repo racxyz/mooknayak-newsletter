@@ -13,6 +13,7 @@ const KIT_URL = 'https://api.kit.com/v4';
 const SENDER_NAME = 'द मूकनायक';
 const TZ = 'Asia/Kolkata';
 const MAX_DRAFTS = 15;
+const MAX_DIRECT = 20; // एक बार में ज़्यादा से ज़्यादा इतने चुनिंदा पते
 const EDITIONS = {
   hi: 'https://www.themooknayak.com/news_sitemap.xml',
   en: 'https://en.themooknayak.com/news_sitemap.xml',
@@ -36,6 +37,7 @@ const ACTIONS = {
   autoGet: ['editor', autoGet_],
   autoSet: ['admin', autoSet_],
   send: ['admin', function (a) { return broadcast_(a.issue, a.sendAt, a.audience); }],
+  direct: ['admin', function (a) { return direct_(a.issue, a.to); }],
   unschedule: ['admin', function (a) { return unschedule_(a.id); }]
 };
 
@@ -279,6 +281,59 @@ function test_(issue, to) {
   return to;
 }
 
+/**
+ * चुनिंदा पतों पर सीधे Gmail से भेजता है, हर व्यक्ति को अलग ईमेल।
+ * to: [{ email, name }]
+ */
+function direct_(issue, to) {
+  check_(issue);
+  const seen = {};
+  const list = (Array.isArray(to) ? to : []).map(function (x) {
+    return { email: String((x && x.email) || '').trim().toLowerCase(), name: String((x && x.name) || '').trim().slice(0, 40) };
+  }).filter(function (x) { return !seen[x.email] && (seen[x.email] = true); });
+  if (!list.length) throw new Error('कम से कम एक ईमेल पता लिखें।');
+  if (list.length > MAX_DIRECT) throw new Error('एक बार में ' + MAX_DIRECT + ' पतों तक ही भेजें। ज़्यादा लोगों के लिए Kit में टैग बनाएँ।');
+  list.forEach(function (x) {
+    if (!/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(x.email)) throw new Error('यह पता सही नहीं है: ' + x.email);
+  });
+  return locked_(function () {
+    const left = MailApp.getRemainingDailyQuota();
+    if (left < list.length) throw new Error('आज Gmail से सिर्फ़ ' + left + ' ईमेल और जा सकते हैं।');
+    const cache = CacheService.getScriptCache();
+    const out = { sent: [], skipped: [], left: left };
+    list.forEach(function (x) {
+      const key = 'direct_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, issue.id + '|' + issue.subject + '|' + x.email));
+      if (cache.get(key)) { out.skipped.push({ email: x.email, why: 'यह अंक इन्हें अभी भेजा जा चुका है' }); return; }
+      try {
+        // जिसने न्यूज़लेटर छोड़ दिया हो, उसे यहाँ से भी न जाए
+        const sub = (kit_('get', '/subscribers?status=all&email_address=' + encodeURIComponent(x.email)).subscribers || [])[0];
+        if (sub && ['cancelled', 'complained'].indexOf(sub.state) >= 0) { out.skipped.push({ email: x.email, why: 'इन्होंने न्यूज़लेटर छोड़ दिया है' }); return; }
+        const name = x.name || (sub && sub.first_name) || 'पाठक';
+        cache.put(key, '1', 21600);
+        MailApp.sendEmail({ to: x.email, name: SENDER_NAME, subject: issue.subject, body: 'यह न्यूज़लेटर HTML ईमेल में देखें: https://www.themooknayak.com/', htmlBody: issue.html.split('%%NAME%%').join(escape_(name)) });
+        out.sent.push(x.email);
+      } catch (e) {
+        cache.remove(key);
+        out.skipped.push({ email: x.email, why: e.message });
+      }
+    });
+    out.left = MailApp.getRemainingDailyQuota();
+    if (out.sent.length) {
+      // पते नहीं रखते, सिर्फ़ गिनती
+      const log = directLog_();
+      log.unshift({ subject: issue.subject.slice(0, 100), count: out.sent.length, sentAt: new Date().toISOString() });
+      props_().setProperty('direct_log', JSON.stringify(log.slice(0, 15)));
+    }
+    return out;
+  });
+}
+
+function directLog_() { return JSON.parse(props_().getProperty('direct_log') || '[]'); }
+
+function escape_(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 function audiences_() {
   const tags = kit_('get', '/tags?include=subscriber_count').tags || [];
   let segments = [];
@@ -339,7 +394,9 @@ function unschedule_(id) {
 function history_() {
   return (kit_('get', '/broadcasts?slim=true&per_page=40').broadcasts || []).map(function (b) {
     return { id: b.id, subject: b.subject || '(बिना विषय)', status: b.status || '', sendAt: b.send_at, createdAt: b.created_at };
-  });
+  }).concat(directLog_().map(function (d) {
+    return { id: 0, subject: d.subject, status: 'direct', count: d.count, sendAt: d.sentAt };
+  })).sort(function (a, b) { return new Date(b.sendAt || b.createdAt) - new Date(a.sendAt || a.createdAt); });
 }
 
 function stats_(id) {

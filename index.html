@@ -187,8 +187,11 @@ dialog::backdrop{background:#04121fb3}
 <dialog id="sendDlg"><div class="stack">
   <h2>पाठकों को भेजें</h2>
   <div><label for="aud">किसे भेजें</label><select id="aud"></select></div>
+  <div id="direct" hidden><label for="emails">ईमेल पते, हर लाइन में एक</label>
+    <textarea id="emails" rows="5" spellcheck="false" placeholder="sunita@example.com&#10;राजन &lt;rajan@example.com&gt;"></textarea>
+    <p class="hint">एक बार में 20 पतों तक। नाम के साथ लिखने पर [नाम] की जगह वही नाम आएगा। यह आपके Gmail खाते से तुरंत जाता है।</p></div>
   <p id="sendText"></p>
-  <div><label class="opt"><input type="radio" name="when" value="now" checked> अभी (5 मिनट में निकलेगा)</label>
+  <div id="whenBox"><label class="opt"><input type="radio" name="when" value="now" checked> अभी (5 मिनट में निकलेगा)</label>
   <label class="opt"><input type="radio" name="when" value="later"> बाद में, इस समय पर</label>
   <input type="datetime-local" id="at" aria-label="भेजने का समय" disabled></div>
   <p id="untested" style="color:var(--warn)">आखिरी बदलाव के बाद टेस्ट नहीं भेजा गया है।</p>
@@ -235,7 +238,7 @@ const DEMO = {
   drafts: () => Object.values(dd).map(d => ({ id: d.issue.id, subject: d.issue.subject, updated: d.updated })),
   draftGet: a => structuredClone(dd[a.id]), draftDelete: a => delete dd[a.id],
   draftSave: a => { const updated = Date.now(); dd[a.issue.id] = { issue: structuredClone(a.issue), updated }; return { updated }; },
-  test: a => a.to + ' (डेमो, असल में नहीं भेजा)', kitDraft: () => ({ status: 'draft' }), send: a => ({ status: 'scheduled', sendAt: a.sendAt }),
+  test: a => a.to + ' (डेमो, असल में नहीं भेजा)', kitDraft: () => ({ status: 'draft' }), send: a => ({ status: 'scheduled', sendAt: a.sendAt }), direct: a => ({ sent: a.to.map(x => x.email), skipped: [], left: 90 }),
   history: () => [{ id: 9, subject: 'नमूना: आने वाला अंक', status: 'scheduled', sendAt: new Date(Date.now() + 864e5).toISOString() }, { id: 8, subject: 'नमूना: पिछला अंक', status: 'completed', sendAt: new Date(Date.now() - 2 * 864e5).toISOString() }],
   stats: () => ({ recipients: 4120, opened: 1566, clicks: 402, left: 5 }), unschedule: () => true,
   autoGet: () => dAuto, autoSet: a => dAuto = a
@@ -247,7 +250,7 @@ async function api(action, args) {
     // text/plain रखने से ब्राउज़र Google Apps Script से सीधे बात कर पाता है
     res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(action === 'login' ? { action, password: args } : { action, args: args || {}, token }) }).then(r => r.json());
   } catch (e) {
-    throw new Error(action === 'send' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले "भेजे गए" और Kit में देखें कि अंक तय तो नहीं हो गया।' : 'सर्वर से संपर्क नहीं हुआ। इंटरनेट और config.js का लिंक जाँचें।');
+    throw new Error(action === 'direct' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले अपने Gmail के Sent में देखें कि ईमेल गए या नहीं।' : action === 'send' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले "भेजे गए" और Kit में देखें कि अंक तय तो नहीं हो गया।' : 'सर्वर से संपर्क नहीं हुआ। इंटरनेट और config.js का लिंक जाँचें।');
   }
   if (!res.ok) { if (res.auth) showLogin(); throw new Error(res.error); }
   return res.data;
@@ -289,7 +292,7 @@ const THEMES = {
 };
 function build(mode) { // mode: 'kit' में पाठक का नाम Kit भरता है
   const T = THEMES[issue.theme] || THEMES.navy, F = "font-family:Mukta,'Noto Sans Devanagari','Nirmala UI',Arial,sans-serif;";
-  const name = mode === 'kit' ? '{{ subscriber.first_name | strip | default: "पाठक" }}' : 'पाठक';
+  const name = mode === 'kit' ? '{{ subscriber.first_name | strip | default: "पाठक" }}' : mode === 'direct' ? '%%NAME%%' : 'पाठक';
   const txt = s => esc(s).replace(/\[नाम\]/g, name).replace(/\n/g, '<br>');
   const td = (pad, x, more) => `<tr><td style="padding:${pad};${more || ''}">${x}</td></tr>`;
   const more = u => /\/\/en\./.test(u) ? 'Read the full story' : /\/\/marathi\./.test(u) ? 'सविस्तर वाचा' : 'पूरी खबर पढ़ें';
@@ -474,7 +477,7 @@ async function showDrafts() {
     if (!list.length) $('dRows').append(none(3, 'अभी कोई ड्राफ़्ट नहीं है। अंक बनाकर "ड्राफ़्ट सहेजें" दबाएँ।'));
   } catch (e) { $('dRows').replaceChildren(); say(e.message, 'bad'); }
 }
-const STAT = { draft: 'ड्राफ़्ट', scheduled: 'समय तय है', sending: 'भेजा जा रहा है', completed: 'भेजा गया', aborted: 'रुका हुआ' };
+const STAT = { draft: 'ड्राफ़्ट', scheduled: 'समय तय है', sending: 'भेजा जा रहा है', completed: 'भेजा गया', aborted: 'रुका हुआ', direct: 'चुनिंदा लोगों को भेजा' };
 async function showSent() {
   const s = (n, t) => h('div', {}, h('b', {}, n == null ? 'पता नहीं' : num(n)), t);
   $('stats').replaceChildren(s(me.subscribers, 'सब्सक्राइबर'), s(me.fresh, '30 दिन में जुड़े'), s(me.left, '30 दिन में हटे'));
@@ -484,6 +487,7 @@ async function showSent() {
     $('sRows').replaceChildren(...list.map(b => {
       const c = [1, 2, 3].map(() => h('td', { className: 'n' })), last = h('td', {});
       if (b.status === 'scheduled' && me.role === 'admin') { const x = h('button', { className: 'btn' }, 'रोकें'); x.onclick = () => busy(x, 'रुकिए…', async () => { await api('unschedule', { id: b.id }); say('रोक दिया। अब यह Kit में ड्राफ़्ट है।', 'good'); showSent(); }); last.append(x); }
+      if (b.status === 'direct') c[0].textContent = num(b.count);
       if (b.status === 'completed') {
         const get = async () => { const r = await api('stats', { id: b.id }), pc = r.recipients ? ' (' + Math.round(r.opened / r.recipients * 100) + '%)' : ''; [num(r.recipients), num(r.opened) + pc, num(r.clicks)].forEach((v, i) => c[i].textContent = v); last.replaceChildren(); };
         const x = h('button', { className: 'btn' }, 'आँकड़े'); x.onclick = () => busy(x, 'रुकिए…', get); last.append(x);
@@ -531,17 +535,40 @@ $('wa').onclick = async () => {
 };
 $('kitDraft').onclick = () => busy($('kitDraft'), 'रख रहे हैं…', async () => { await api('kitDraft', { issue: pack('kit') }); say('Kit में ड्राफ़्ट रख दिया।', 'good'); });
 let auds = [];
+function emails() { // "नाम <पता>" या सिर्फ़ पता; लाइन, कॉमा या सेमीकोलन से अलग
+  const ok = [], bad = [];
+  $('emails').value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean).forEach(s => {
+    const m = s.match(/^(.*?)<([^<>]+)>$/), list = m ? [[m[2].trim(), m[1].trim().replace(/^"|"$/g, '')]] : s.split(/\s+/).map(e => [e, '']);
+    list.forEach(([e, name]) => { e = e.toLowerCase(); if (!/^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(e)) bad.push(e); else if (!ok.some(x => x.email === e)) ok.push({ email: e, name }); });
+  });
+  return { ok, bad };
+}
 function sendText() {
+  const v = $('aud').value, manual = v === 'manual';
+  $('direct').hidden = !manual; $('whenBox').hidden = manual; $('go').disabled = !v;
+  if (!v) return $('sendText').textContent = 'पहले चुनें कि यह अंक किसे भेजना है।';
+  if (manual) {
+    const { ok, bad } = emails(); $('go').disabled = !ok.length || bad.length > 0 || ok.length > 20;
+    return $('sendText').textContent = bad.length ? 'यह पता सही नहीं है: ' + bad[0] : ok.length > 20 ? ok.length + ' पते हैं। एक बार में 20 तक ही भेजें।' : ok.length ? '"' + issue.subject.trim() + '" ' + ok.length + (ok.length > 1 ? ' लोगों' : ' व्यक्ति') + ' को अभी जाएगा। इसे वापस नहीं लिया जा सकता।' : 'ईमेल पते लिखें।';
+  }
   const a = auds[$('aud').value], n = a ? a.count : me.subscribers;
   $('sendText').textContent = '"' + issue.subject.trim() + '" ' + (n != null ? num(n) + ' पाठकों को जाएगा।' : 'इस समूह के पाठकों को जाएगा।') + ' निकल जाने के बाद इसे वापस नहीं लिया जा सकता।';
 }
 $('send').onclick = async () => {
-  auds = []; $('aud').replaceChildren(h('option', { value: 'all' }, 'सभी सक्रिय सब्सक्राइबर')); sendText(); $('untested').hidden = tested === JSON.stringify(issue); $('sendDlg').showModal();
+  auds = []; $('aud').replaceChildren(h('option', { value: '' }, 'चुनें…'), h('option', { value: 'manual' }, 'चुनिंदा ईमेल पते (खुद लिखें)'), h('option', { value: 'all' }, 'सभी सक्रिय सब्सक्राइबर')); sendText(); $('untested').hidden = tested === JSON.stringify(issue); $('sendDlg').showModal();
   try { auds = await api('audiences'); $('aud').append(...auds.map((a, i) => h('option', { value: i }, (a.type === 'tag' ? 'टैग: ' : 'सेगमेंट: ') + a.name + (a.count != null ? ' (' + num(a.count) + ')' : '')))); } catch (e) { say('टैग की सूची नहीं आई: ' + e.message, 'bad'); }
 };
-$('aud').onchange = sendText;
+$('aud').onchange = $('emails').oninput = sendText;
 document.querySelectorAll('[name=when]').forEach(r => r.onchange = () => $('at').disabled = r.value === 'now');
 $('go').onclick = () => busy($('go'), 'भेज रहे हैं…', async () => {
+  if (!$('aud').value) throw new Error('चुनें कि किसे भेजना है।');
+  if ($('aud').value === 'manual') {
+    const { ok, bad } = emails(); if (!ok.length || bad.length) throw new Error('ईमेल पते जाँचें।');
+    const r = await api('direct', { issue: pack('direct'), to: ok });
+    const miss = r.skipped.map(x => x.email + ': ' + x.why).join('; ');
+    if (r.sent.length) { $('sendDlg').close(); $('emails').value = ''; }
+    return say((r.sent.length ? r.sent.length + ' ईमेल भेज दिए। ' : 'कोई ईमेल नहीं गया। ') + (miss ? 'इन्हें नहीं गया: ' + miss : 'आज Gmail से ' + r.left + ' और भेज सकते हैं।'), miss ? 'bad' : 'good');
+  }
   const t = document.querySelector('[name=when]:checked').value === 'later' ? new Date($('at').value) : new Date(Date.now() + 3e5);
   if (isNaN(t) || t < Date.now() + 6e4) { $('at').focus(); throw new Error('आगे का समय चुनें।'); }
   const a = auds[$('aud').value];
