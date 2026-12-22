@@ -78,6 +78,14 @@ main{padding:16px 20px;max-width:1640px;margin:auto}
 #checks{list-style:none;padding:0;margin:0 0 12px;font-size:15px}
 #checks li{padding:3px 0}
 #checks .bad{color:var(--bad);font-weight:500}#checks .warn{color:var(--warn)}#checks .ok{color:var(--ok)}
+/* लोग चुनना */
+#pickDlg{width:min(720px,96vw)}
+#people{list-style:none;margin:0;padding:0;height:42vh;min-height:220px;overflow:auto;border:1px solid var(--line);border-radius:4px}
+#people label{display:flex;gap:12px;align-items:center;min-height:48px;padding:6px 12px;margin:0;font-weight:400;border-bottom:1px solid var(--line);cursor:pointer}
+#people label:hover{background:var(--hover)}
+#people span{min-width:0;overflow-wrap:anywhere;line-height:1.35}
+#people small{display:block;color:var(--soft)}
+#people .empty{border:0}
 /* सूचियाँ */
 .wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
@@ -197,6 +205,15 @@ dialog::backdrop{background:#04121fb3}
   <p id="untested" style="color:var(--warn)">आखिरी बदलाव के बाद टेस्ट नहीं भेजा गया है।</p>
   <div class="row end"><button class="btn" data-close>वापस जाएँ</button><button class="btn red" id="go">भेजें</button></div>
 </div></dialog>
+<dialog id="pickDlg"><div class="stack">
+  <h2>Kit की सूची से लोग चुनें</h2>
+  <div class="row"><select id="pFrom" class="grow" aria-label="किस समूह में से"></select><input type="search" id="pFind" class="grow" placeholder="नाम या ईमेल से खोजें" aria-label="नाम या ईमेल से खोजें"></div>
+  <div class="row sp"><span id="pInfo" class="hint" role="status"></span><label class="opt"><input type="checkbox" id="pOnly"> सिर्फ़ चुने हुए दिखाएँ</label></div>
+  <ul id="people"></ul>
+  <div class="row"><button class="btn" id="pAll">दिख रहे लोग चुनें</button><button class="btn" id="pNone">चुनाव हटाएँ</button><b id="pCount" style="margin-left:auto"></b></div>
+  <div><label for="pName">इस समूह का नाम</label><input type="text" id="pName" maxlength="60"><p class="hint">यह नाम Kit में टैग बनकर रहेगा, ताकि अगली बार सीधे इसी समूह को भेज सकें।</p></div>
+  <div class="row end"><button class="btn" id="pCancel">वापस जाएँ</button><button class="btn red" id="pGo">समूह बनाएँ</button></div>
+</div></dialog>
 <dialog id="testDlg"><div class="stack">
   <h2>टेस्ट भेजें</h2>
   <div><label for="testTo">किस पते पर</label><select id="testTo"></select></div>
@@ -239,6 +256,8 @@ const DEMO = {
   draftGet: a => structuredClone(dd[a.id]), draftDelete: a => delete dd[a.id],
   draftSave: a => { const updated = Date.now(); dd[a.issue.id] = { issue: structuredClone(a.issue), updated }; return { updated }; },
   test: a => a.to + ' (डेमो, असल में नहीं भेजा)', kitDraft: () => ({ status: 'draft' }), send: a => ({ status: 'scheduled', sendAt: a.sendAt }), direct: a => ({ sent: a.to.map(x => x.email), skipped: [], left: 90 }),
+  people: a => ({ people: Array.from({ length: a.after ? 200 : 1000 }, (_, i) => { const n = i + (a.after ? 1000 : 0); return [n + 1, 'pathak' + (n + 1) + '@example.com', ['सुनीता', 'राजन', 'Amit', ''][n % 4]]; }), next: a.after ? null : 'x' }),
+  makeGroup: a => ({ type: 'tag', id: 99, name: a.name, count: a.ids.length, failed: 0 }),
   history: () => [{ id: 9, subject: 'नमूना: आने वाला अंक', status: 'scheduled', sendAt: new Date(Date.now() + 864e5).toISOString() }, { id: 8, subject: 'नमूना: पिछला अंक', status: 'completed', sendAt: new Date(Date.now() - 2 * 864e5).toISOString() }],
   stats: () => ({ recipients: 4120, opened: 1566, clicks: 402, left: 5 }), unschedule: () => true,
   autoGet: () => dAuto, autoSet: a => dAuto = a
@@ -250,7 +269,7 @@ async function api(action, args) {
     // text/plain रखने से ब्राउज़र Google Apps Script से सीधे बात कर पाता है
     res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(action === 'login' ? { action, password: args } : { action, args: args || {}, token }) }).then(r => r.json());
   } catch (e) {
-    throw new Error(action === 'direct' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले अपने Gmail के Sent में देखें कि ईमेल गए या नहीं।' : action === 'send' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले "भेजे गए" और Kit में देखें कि अंक तय तो नहीं हो गया।' : 'सर्वर से संपर्क नहीं हुआ। इंटरनेट और config.js का लिंक जाँचें।');
+    throw new Error(action === 'makeGroup' ? 'सर्वर से जवाब नहीं मिला। एक मिनट बाद देखें कि समूह "किसे भेजें" की सूची में आया या नहीं, वरना दूसरे नाम से बनाएँ।' : action === 'direct' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले अपने Gmail के Sent में देखें कि ईमेल गए या नहीं।' : action === 'send' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले "भेजे गए" और Kit में देखें कि अंक तय तो नहीं हो गया।' : 'सर्वर से संपर्क नहीं हुआ। इंटरनेट और config.js का लिंक जाँचें।');
   }
   if (!res.ok) { if (res.auth) showLogin(); throw new Error(res.error); }
   return res.data;
@@ -543,9 +562,59 @@ function emails() { // "नाम <पता>" या सिर्फ़ पत�
   });
   return { ok, bad };
 }
+/* Kit की सूची से चुनना */
+const PMAX = 100;
+let people = [], picked = new Map(), pRun = 0, pLoading = false;
+const pMatch = () => { const q = $('pFind').value.trim().toLowerCase(); return ($('pOnly').checked ? [...picked.values()] : people).filter(p => !q || p[1].toLowerCase().includes(q) || p[2].toLowerCase().includes(q)); };
+function pCount() {
+  $('pCount').textContent = num(picked.size) + ' चुने (अधिकतम ' + PMAX + ')';
+  $('pGo').disabled = !picked.size; $('pNone').disabled = !picked.size;
+}
+function drawPeople() {
+  const list = pMatch(), show = list.slice(0, 200);
+  $('people').replaceChildren(...show.map(p => {
+    const c = h('input', { type: 'checkbox', checked: picked.has(p[0]) });
+    c.onchange = () => { if (c.checked && picked.size >= PMAX) { c.checked = false; return say('एक समूह में ' + PMAX + ' लोगों तक ही चुन सकते हैं।', 'bad'); } c.checked ? picked.set(p[0], p) : picked.delete(p[0]); pCount(); };
+    return h('li', {}, h('label', {}, c, h('span', {}, p[2] || p[1], p[2] ? h('small', {}, p[1]) : null)));
+  }));
+  if (!list.length) $('people').append(h('li', { className: 'empty' }, pLoading ? 'सूची आ रही है…' : $('pOnly').checked ? 'अभी किसी को नहीं चुना है।' : 'कोई नहीं मिला।'));
+  $('pInfo').textContent = (pLoading ? 'सूची आ रही है… ' : '') + num(list.length) + ' लोग' + (list.length > 200 ? ', पहले 200 दिख रहे हैं। बाकी के लिए खोजें।' : '');
+  pCount();
+}
+async function loadPeople() {
+  const run = ++pRun, tag = $('pFrom').value; let after = null;
+  people = []; pLoading = true; $('people').scrollTop = 0; drawPeople();
+  try {
+    do {
+      const r = await api('people', { tag, after }); if (run !== pRun) return;
+      people = people.concat(r.people); after = r.next; pLoading = !!after;
+      const y = $('people').scrollTop; drawPeople(); $('people').scrollTop = y;
+    } while (after);
+  } catch (e) { if (run === pRun) { pLoading = false; drawPeople(); say(e.message, 'bad'); } }
+}
+function openPicker() {
+  $('pFrom').replaceChildren(h('option', { value: '' }, 'पूरी सूची में से'), ...auds.filter(a => a.type === 'tag').map(a => h('option', { value: a.id }, 'टैग: ' + a.name + (a.count != null ? ' (' + num(a.count) + ')' : ''))));
+  $('pFind').value = ''; $('pOnly').checked = false;
+  $('pName').value = 'चुने हुए ' + new Date().toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).replace(/,/g, '');
+  $('pickDlg').showModal(); loadPeople();
+}
+$('pFrom').onchange = loadPeople;
+$('pFind').oninput = $('pOnly').onchange = () => { $('people').scrollTop = 0; drawPeople(); };
+$('pAll').onclick = () => { let full = false; for (const p of pMatch().slice(0, 200)) { if (picked.has(p[0])) continue; if (picked.size >= PMAX) { full = true; break; } picked.set(p[0], p); } drawPeople(); if (full) say('पहले ' + PMAX + ' लोग ही चुने गए।'); };
+$('pNone').onclick = () => { picked.clear(); drawPeople(); };
+$('pCancel').onclick = () => $('pickDlg').close();
+$('pickDlg').onclose = () => { pRun++; if ($('aud').value === 'pick') { $('aud').value = ''; sendText(); } };
+$('pGo').onclick = () => busy($('pGo'), 'बन रहा है…', async () => {
+  if (!$('pName').value.trim()) { $('pName').focus(); throw new Error('समूह का नाम लिखें।'); }
+  const g = await api('makeGroup', { name: $('pName').value, ids: [...picked.keys()] });
+  auds.push(g); $('aud').append(h('option', { value: auds.length - 1 }, 'टैग: ' + g.name + ' (' + num(g.count) + ')')); $('aud').value = auds.length - 1;
+  picked.clear(); $('pickDlg').close(); sendText();
+  say('समूह बन गया: ' + num(g.count) + ' लोग।' + (g.failed ? ' ' + g.failed + ' लोग नहीं जुड़ पाए।' : ' अब समय चुनकर "भेजें" दबाएँ।'), g.failed ? 'bad' : 'good');
+});
 function sendText() {
   const v = $('aud').value, manual = v === 'manual';
-  $('direct').hidden = !manual; $('whenBox').hidden = manual; $('go').disabled = !v;
+  $('direct').hidden = !manual; $('whenBox').hidden = manual; $('go').disabled = !v || v === 'pick';
+  if (v === 'pick') return $('sendText').textContent = '';
   if (!v) return $('sendText').textContent = 'पहले चुनें कि यह अंक किसे भेजना है।';
   if (manual) {
     const { ok, bad } = emails(); $('go').disabled = !ok.length || bad.length > 0 || ok.length > 20;
@@ -555,10 +624,11 @@ function sendText() {
   $('sendText').textContent = '"' + issue.subject.trim() + '" ' + (n != null ? num(n) + ' पाठकों को जाएगा।' : 'इस समूह के पाठकों को जाएगा।') + ' निकल जाने के बाद इसे वापस नहीं लिया जा सकता।';
 }
 $('send').onclick = async () => {
-  auds = []; $('aud').replaceChildren(h('option', { value: '' }, 'चुनें…'), h('option', { value: 'manual' }, 'चुनिंदा ईमेल पते (खुद लिखें)'), h('option', { value: 'all' }, 'सभी सक्रिय सब्सक्राइबर')); sendText(); $('untested').hidden = tested === JSON.stringify(issue); $('sendDlg').showModal();
+  auds = []; $('aud').replaceChildren(h('option', { value: '' }, 'चुनें…'), h('option', { value: 'pick' }, 'Kit की सूची से लोग चुनें…'), h('option', { value: 'manual' }, 'चुनिंदा ईमेल पते (खुद लिखें)'), h('option', { value: 'all' }, 'सभी सक्रिय सब्सक्राइबर')); sendText(); $('untested').hidden = tested === JSON.stringify(issue); $('sendDlg').showModal();
   try { auds = await api('audiences'); $('aud').append(...auds.map((a, i) => h('option', { value: i }, (a.type === 'tag' ? 'टैग: ' : 'सेगमेंट: ') + a.name + (a.count != null ? ' (' + num(a.count) + ')' : '')))); } catch (e) { say('टैग की सूची नहीं आई: ' + e.message, 'bad'); }
 };
-$('aud').onchange = $('emails').oninput = sendText;
+$('emails').oninput = sendText;
+$('aud').onchange = () => { sendText(); if ($('aud').value === 'pick') openPicker(); };
 document.querySelectorAll('[name=when]').forEach(r => r.onchange = () => $('at').disabled = r.value === 'now');
 $('go').onclick = () => busy($('go'), 'भेज रहे हैं…', async () => {
   if (!$('aud').value) throw new Error('चुनें कि किसे भेजना है।');
@@ -584,7 +654,7 @@ const mode = m => { document.documentElement.dataset.mode = m; $('mode').textCon
 $('mode').onclick = () => mode(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark');
 
 /* ---- शुरुआत ---- */
-function showLogin() { token = null; sess.set(null); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('app').hidden = true; $('login').hidden = false; $('pwBox').hidden = !API; $('noApi').hidden = !!API; if (API) $('pw').focus(); }
+function showLogin() { token = null; people = []; picked.clear(); pRun++; sess.set(null); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('app').hidden = true; $('login').hidden = false; $('pwBox').hidden = !API; $('noApi').hidden = !!API; if (API) $('pw').focus(); }
 async function start() {
   $('login').hidden = true; $('app').hidden = false; $('note').hidden = true;
   const note = t => { $('note').textContent = t; $('note').hidden = false; };

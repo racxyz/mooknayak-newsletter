@@ -13,6 +13,7 @@ const KIT_URL = 'https://api.kit.com/v4';
 const SENDER_NAME = 'द मूकनायक';
 const TZ = 'Asia/Kolkata';
 const MAX_DRAFTS = 15;
+const MAX_GROUP = 100; // सूची से चुनकर बनाए समूह में ज़्यादा से ज़्यादा इतने लोग
 const MAX_DIRECT = 20; // एक बार में ज़्यादा से ज़्यादा इतने चुनिंदा पते
 const EDITIONS = {
   hi: 'https://www.themooknayak.com/news_sitemap.xml',
@@ -38,6 +39,8 @@ const ACTIONS = {
   autoSet: ['admin', autoSet_],
   send: ['admin', function (a) { return broadcast_(a.issue, a.sendAt, a.audience); }],
   direct: ['admin', function (a) { return direct_(a.issue, a.to); }],
+  people: ['admin', function (a) { return people_(a.tag, a.after); }],
+  makeGroup: ['admin', function (a) { return makeGroup_(a.name, a.ids); }],
   unschedule: ['admin', function (a) { return unschedule_(a.id); }]
 };
 
@@ -325,6 +328,48 @@ function direct_(issue, to) {
       props_().setProperty('direct_log', JSON.stringify(log.slice(0, 15)));
     }
     return out;
+  });
+}
+
+/** Kit के सक्रिय सब्सक्राइबर, एक बार में 1000 तक। tag खाली हो तो पूरी सूची। */
+function people_(tag, after) {
+  const id = tag ? Number(tag) : 0;
+  if (tag && (!Number.isInteger(id) || id < 1)) throw new Error('समूह दोबारा चुनें।');
+  const d = kit_('get', (id ? '/tags/' + id : '') + '/subscribers?status=active&slim=true&per_page=1000' + (after ? '&after=' + encodeURIComponent(after) : ''));
+  const p = d.pagination || {};
+  return {
+    people: (d.subscribers || []).map(function (s) { return [s.id, s.email_address, s.first_name || '']; }),
+    next: p.has_next_page && p.end_cursor ? p.end_cursor : null
+  };
+}
+
+/** चुने हुए सब्सक्राइबर को Kit में एक नया टैग देता है। कोई ईमेल नहीं भेजता। */
+function makeGroup_(name, ids) {
+  name = String(name || '').replace(/[\s,]+/g, ' ').trim().slice(0, 60);
+  if (!name) throw new Error('समूह का नाम लिखें।');
+  ids = (Array.isArray(ids) ? ids : []).map(Number).filter(function (x, i, a) { return Number.isInteger(x) && x > 0 && a.indexOf(x) === i; });
+  if (!ids.length) throw new Error('कम से कम एक व्यक्ति चुनें।');
+  if (ids.length > MAX_GROUP) throw new Error('एक समूह में ' + MAX_GROUP + ' लोगों तक ही चुनें।');
+  return locked_(function () {
+    // पुराने नाम पर जोड़ने से उस समूह के बाकी लोगों को भी ईमेल चला जाता
+    const used = (kit_('get', '/tags?per_page=1000').tags || []).some(function (t) { return String(t.name).trim().toLowerCase() === name.toLowerCase(); });
+    if (used) throw new Error('"' + name + '" नाम का समूह पहले से है। दूसरा नाम लिखें।');
+    const tag = kit_('post', '/tags', { name: name }).tag;
+    const key = props_().getProperty('KIT_API_KEY').trim();
+    const add = function (list) {
+      let failed = [];
+      for (let i = 0; i < list.length; i += 20) {
+        const part = list.slice(i, i + 20);
+        UrlFetchApp.fetchAll(part.map(function (id) {
+          return { url: KIT_URL + '/tags/' + tag.id + '/subscribers/' + id, method: 'post', contentType: 'application/json', payload: '{}', headers: { 'X-Kit-Api-Key': key, Accept: 'application/json' }, muteHttpExceptions: true };
+        })).forEach(function (r, n) { if (r.getResponseCode() !== 200 && r.getResponseCode() !== 201) failed.push(part[n]); });
+      }
+      return failed;
+    };
+    let failed = add(ids);
+    if (failed.length) { Utilities.sleep(30000); failed = add(failed); } // Kit एक मिनट में 120 अनुरोध ही लेता है
+    if (failed.length === ids.length) throw new Error('Kit ने किसी को समूह में नहीं जोड़ा। एक मिनट बाद दूसरे नाम से कोशिश करें।');
+    return { type: 'tag', id: tag.id, name: tag.name, count: ids.length - failed.length, failed: failed.length };
   });
 }
 
