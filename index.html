@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<base target="_blank">
+<title>द मूकनायक न्यूज़लेटर</title>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--head:#082948;--act:#082948;--red:#d40000;--ink:#14212e;--soft:#526170;--line:#d3dbe2;--edge:#8796a4;--bg:#e9eef2;--card:#fff;--hover:#eaf0f5;--ok:#17663a;--bad:#a50000;--warn:#8a5a00}
+:root[data-mode=dark]{color-scheme:dark;--act:#a9d0f5;--ink:#e8eef3;--soft:#a5b4c1;--line:#2e4256;--edge:#6d8296;--bg:#0b1722;--card:#13222f;--hover:#1d3143;--ok:#7bd3a0;--bad:#ff9b9b;--warn:#f0c065}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 Mukta,"Noto Sans Devanagari",sans-serif;color:var(--ink);background:var(--bg)}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #4b9be8;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h2{font-size:20px;line-height:1.3}
+.hint{font-size:14px;color:var(--soft)}
+label{font-weight:500;display:block;margin-bottom:4px}
+input:not([type=checkbox]):not([type=radio]),textarea,select{width:100%;min-height:44px;border:1px solid var(--edge);border-radius:4px;padding:8px 10px;background:var(--card)}
+textarea{resize:vertical;display:block}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--red);flex:none}
+.btn{border:1px solid var(--act);background:transparent;color:var(--act);border-radius:4px;padding:8px 14px;min-height:44px;cursor:pointer;font-weight:500;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn:hover:not(:disabled){background:var(--hover)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.btn.red:hover:not(:disabled){background:#ad0000}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{justify-content:space-between}
+.grow{flex:1 1 140px;min-width:0}
+.stack>*+*{margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+/* लॉगिन */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--head)}
+#login form{width:min(400px,100%);padding:28px}
+#login img{height:52px;display:block;margin:0 auto 28px}
+/* ऊपर की पट्टी */
+header{background:var(--head);color:#fff;padding:8px 20px;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap}
+header img{height:34px;display:block}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+header button{background:none;border:0;color:#fff;min-height:44px;padding:6px 12px;border-radius:4px;cursor:pointer}
+header button:hover{background:#ffffff22}
+nav button[aria-current=true]{background:#fff;color:#082948;font-weight:700}
+.right{margin-left:auto;display:flex;align-items:center;gap:4px}
+#note{padding:10px 20px;background:#fff3cd;color:#3d2f00;border-bottom:1px solid #e5cf86}
+main{padding:16px 20px;max-width:1640px;margin:auto}
+#panes{display:none}
+#make{display:grid;grid-template-columns:minmax(270px,1fr) minmax(360px,1.35fr) minmax(360px,1.25fr);gap:16px;align-items:start}
+/* खबरें */
+#news{list-style:none;margin:12px 0;padding:0;max-height:calc(100vh - 380px);min-height:280px;overflow:auto}
+#news button{display:flex;gap:12px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 4px;cursor:pointer}
+#news button:hover:not(:disabled){background:var(--hover)}
+#news img{width:80px;height:54px;object-fit:cover;flex:none;background:var(--line);border-radius:3px}
+#news span{min-width:0;line-height:1.4}
+#news small{display:block;color:var(--soft)}
+.empty{color:var(--soft);padding:18px;border:1px dashed var(--edge);border-radius:4px}
+/* हिस्से */
+#blocks{list-style:none;padding:0;margin:16px 0 0}
+#blocks>li{border:1px solid var(--line);border-radius:4px;margin-bottom:8px;background:var(--card)}
+#blocks>li.over{border-top:4px solid var(--red)}
+#blocks>li.drag{opacity:.4}
+.bh{display:flex;align-items:center;gap:2px;padding-left:4px}
+.bh .grip{cursor:grab;padding:8px;color:var(--soft);touch-action:none}
+.bh .name{flex:1;min-width:0;text-align:left;border:0;background:none;padding:10px 4px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bh .name b{margin-right:8px}
+.ic{width:38px;height:44px;border:0;background:none;cursor:pointer;border-radius:4px;font-size:17px}
+.ic:hover:not(:disabled){background:var(--hover)}
+.bb{padding:4px 12px 12px}
+.bb>*+*{margin-top:8px}
+/* झलक */
+.pv{position:sticky;top:12px}
+#frame{width:100%;height:calc(100vh - 330px);min-height:420px;border:1px solid var(--line);background:#fff;display:block;margin:12px auto}
+#frame.phone{max-width:375px}
+#checks{list-style:none;padding:0;margin:0 0 12px;font-size:15px}
+#checks li{padding:3px 0}
+#checks .bad{color:var(--bad);font-weight:500}#checks .warn{color:var(--warn)}#checks .ok{color:var(--ok)}
+/* सूचियाँ */
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--soft);font-weight:500}
+td.n{font-variant-numeric:tabular-nums}
+#stats{display:flex;gap:12px 40px;flex-wrap:wrap}
+#stats b{display:block;font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}
+dialog{border:0;border-radius:6px;padding:24px;width:min(520px,94vw);color:var(--ink);background:var(--card)}
+dialog::backdrop{background:#04121fb3}
+.opt{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;font-weight:400}
+.end{justify-content:flex-end}
+#card{max-width:100%;max-height:60vh;display:block;margin:auto;border:1px solid var(--line)}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#14212e;color:#fff;padding:12px 18px;border-radius:4px;max-width:min(560px,92vw);border:0;margin:0;inset-block-start:auto}
+#msg.bad{background:#8f0000}#msg.good{background:#17663a}
+@media(max-width:1180px){#make{grid-template-columns:1fr 1.2fr}.pv{grid-column:1/-1;position:static}#frame{height:640px}}
+@media(max-width:760px){main{padding:12px}header{padding:8px 12px}#make{grid-template-columns:minmax(0,1fr)}#panes{display:flex;gap:4px;margin-bottom:12px}#panes button{flex:1}#panes button[aria-current=true]{background:var(--act);color:var(--card)}#make>.card{display:none}#make[data-pane="0"]>:nth-child(1),#make[data-pane="1"]>:nth-child(2),#make[data-pane="2"]>:nth-child(3){display:block}#news{max-height:none}#frame{height:560px}.right{margin-left:0}}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form class="card stack">
+    <img src="https://images.assettype.com/themooknayak/2023-12/6a5f16f9-94d7-441f-914e-e318d34ff31e/The_Mooknayak_logo.png" alt="द मूकनायक" style="background:#082948;padding:8px;height:60px;border-radius:4px;color:#fff">
+    <h2 style="margin-top:0">न्यूज़लेटर डैशबोर्ड</h2>
+    <div id="pwBox" class="stack">
+      <div><label for="pw">पासवर्ड</label><input type="password" id="pw" autocomplete="current-password" required></div>
+      <button class="btn red" id="enter" style="width:100%">लॉगिन करें</button>
+    </div>
+    <p id="noApi" hidden>सर्वर अभी नहीं जुड़ा है। <b>config.js</b> में Google Apps Script का लिंक डालें।</p>
+    <button type="button" class="btn" id="demo" style="width:100%">डेमो देखें</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+<header>
+  <img src="https://images.assettype.com/themooknayak/2023-12/6a5f16f9-94d7-441f-914e-e318d34ff31e/The_Mooknayak_logo.png" alt="द मूकनायक">
+  <nav id="tabs">
+    <button data-t="make" aria-current="true">अंक बनाएँ</button><button data-t="drafts">ड्राफ़्ट</button><button data-t="sent">भेजे गए</button><button data-t="auto">ऑटो ड्राफ़्ट</button>
+  </nav>
+  <div class="right"><span id="who"></span><button id="mode">गहरा रंग</button><button id="out">लॉगआउट</button></div>
+</header>
+<div id="note" hidden></div>
+<main>
+  <div id="panes"><button class="btn" aria-current="false">खबरें</button><button class="btn" aria-current="true">अंक</button><button class="btn" aria-current="false">झलक और भेजें</button></div>
+  <div id="make" data-pane="1">
+    <section class="card">
+      <div class="row sp"><h2>ताज़ा खबरें</h2><button class="btn" id="quick">अंक अपने आप बनाएँ</button></div>
+      <div class="row" style="margin-top:12px">
+        <select id="edition" class="grow" aria-label="संस्करण"><option value="hi">हिंदी</option><option value="en">English</option><option value="mr">मराठी</option></select>
+        <select id="section" class="grow" aria-label="विषय"></select>
+      </div>
+      <input type="search" id="find" placeholder="शीर्षक में खोजें" aria-label="शीर्षक में खोजें" style="margin-top:8px">
+      <ul id="news"></ul>
+      <label for="link">पुरानी खबर लिंक से जोड़ें</label>
+      <div class="row"><input type="url" id="link" class="grow" placeholder="https://www.themooknayak.com/…"><button class="btn" id="addLink">जोड़ें</button></div>
+    </section>
+
+    <section class="card stack">
+      <div class="row sp"><h2>आपका अंक</h2>
+        <div class="row"><button class="btn" id="undo">पीछे</button><button class="btn" id="redo">आगे</button><button class="btn" id="fresh">नया अंक</button></div></div>
+      <div><label for="subject">विषय <span class="hint" id="slen"></span></label><input type="text" id="subject" maxlength="150"></div>
+      <div><label for="preheader">झलक, जो इनबॉक्स में विषय के बाद दिखती है</label><input type="text" id="preheader" maxlength="150"></div>
+      <div class="row"><div class="grow"><label for="theme">डिज़ाइन</label><select id="theme"><option value="navy">मूकनायक नेवी</option><option value="blue">नीला</option><option value="print">अखबार</option></select></div>
+        <label class="opt grow"><input type="checkbox" id="utm"> Google Analytics में गिनें</label></div>
+      <ul id="blocks"></ul>
+      <div><label for="add">नया हिस्सा जोड़ें</label>
+        <select id="add"><option value="">चुनें…</option><option value="text">लेख / संपादक की बात</option><option value="heading">खंड का शीर्षक</option><option value="image">फोटो या पोस्टर</option><option value="video">YouTube वीडियो</option><option value="quote">उद्धरण</option><option value="button">बटन</option><option value="line">लकीर</option></select></div>
+    </section>
+
+    <section class="card pv">
+      <div class="row sp"><h2>ईमेल ऐसा दिखेगा</h2><button class="btn" id="phone">मोबाइल पर देखें</button></div>
+      <iframe id="frame" title="ईमेल का पूर्वावलोकन" sandbox="allow-popups"></iframe>
+      <ul id="checks"></ul>
+      <div class="row">
+        <button class="btn" id="save">ड्राफ़्ट सहेजें</button><button class="btn" id="test">टेस्ट भेजें</button><button class="btn" id="more">शेयर और डाउनलोड</button>
+        <button class="btn red" id="send" style="margin-left:auto">पाठकों को भेजें…</button>
+      </div>
+    </section>
+  </div>
+
+  <section id="drafts" class="card stack" hidden>
+    <h2>टीम के ड्राफ़्ट</h2>
+    <div class="wrap"><table><thead><tr><th>विषय</th><th>बदला गया</th><th></th></tr></thead><tbody id="dRows"></tbody></table></div>
+  </section>
+
+  <section id="sent" class="stack" hidden>
+    <div class="card" id="stats"></div>
+    <div class="card stack"><div class="row sp"><h2>न्यूज़लेटर</h2><a class="btn" href="https://app.kit.com/broadcasts" rel="noopener">Kit खोलें</a></div>
+    <div class="wrap"><table><thead><tr><th>विषय</th><th>स्थिति</th><th>समय</th><th>पाठक</th><th>खोला</th><th>क्लिक</th><th></th></tr></thead><tbody id="sRows"></tbody></table></div></div>
+  </section>
+
+  <section id="auto" class="card stack" style="max-width:620px" hidden>
+    <h2>ऑटो ड्राफ़्ट</h2>
+    <p>तय समय पर हिंदी वेबसाइट की ताज़ा खबरों से ड्राफ़्ट बनेगा और आपको ईमेल आएगा। पाठकों को अपने आप कुछ नहीं जाता, भेजने का फ़ैसला आपका रहता है।</p>
+    <label class="opt"><input type="checkbox" id="aOn"> चालू रखें</label>
+    <div class="row">
+      <div class="grow"><label for="aDay">दिन</label><select id="aDay"><option value="daily">रोज़</option><option value="MONDAY">सोमवार</option><option value="TUESDAY">मंगलवार</option><option value="WEDNESDAY">बुधवार</option><option value="THURSDAY">गुरुवार</option><option value="FRIDAY">शुक्रवार</option><option value="SATURDAY">शनिवार</option><option value="SUNDAY">रविवार</option></select></div>
+      <div class="grow"><label for="aHour">समय</label><select id="aHour"></select></div>
+      <div class="grow"><label for="aCount">खबरें</label><input type="number" id="aCount" min="3" max="12"></div>
+    </div>
+    <button class="btn red" id="aSave">सहेजें</button>
+  </section>
+</main>
+</div>
+
+<dialog id="sendDlg"><div class="stack">
+  <h2>पाठकों को भेजें</h2>
+  <div><label for="aud">किसे भेजें</label><select id="aud"></select></div>
+  <p id="sendText"></p>
+  <div><label class="opt"><input type="radio" name="when" value="now" checked> अभी (5 मिनट में निकलेगा)</label>
+  <label class="opt"><input type="radio" name="when" value="later"> बाद में, इस समय पर</label>
+  <input type="datetime-local" id="at" aria-label="भेजने का समय" disabled></div>
+  <p id="untested" style="color:var(--warn)">आखिरी बदलाव के बाद टेस्ट नहीं भेजा गया है।</p>
+  <div class="row end"><button class="btn" data-close>वापस जाएँ</button><button class="btn red" id="go">भेजें</button></div>
+</div></dialog>
+<dialog id="testDlg"><div class="stack">
+  <h2>टेस्ट भेजें</h2>
+  <div><label for="testTo">किस पते पर</label><select id="testTo"></select></div>
+  <div class="row end"><button class="btn" data-close>वापस जाएँ</button><button class="btn red" id="testGo">भेजें</button></div>
+</div></dialog>
+<dialog id="moreDlg"><div class="stack">
+  <h2>शेयर और डाउनलोड</h2>
+  <canvas id="card" width="1080" height="1350" aria-label="सुर्खियों का इमेज कार्ड"></canvas>
+  <div class="row"><button class="btn" id="png">इमेज डाउनलोड करें</button><button class="btn" id="wa">WhatsApp के लिए टेक्स्ट कॉपी करें</button><button class="btn" id="html">HTML डाउनलोड करें</button><button class="btn" id="kitDraft">Kit में ड्राफ़्ट रखें</button></div>
+  <div class="row end"><button class="btn" data-close>बंद करें</button></div>
+</div></dialog>
+<div id="msg" role="alert" popover="manual"></div>
+
+<script src="config.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const API = String(window.NEWSLETTER_API || '').trim();
+const LOGO = 'https://images.assettype.com/themooknayak/2023-12/6a5f16f9-94d7-441f-914e-e318d34ff31e/The_Mooknayak_logo.png';
+const JOIN = 'https://rzp.io/rzp/themooknayak-membership';
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('mn_' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('mn_' + k, JSON.stringify(v)); } catch (e) {} } };
+const sess = { get() { try { return sessionStorage.getItem('mn_token'); } catch (e) { return null; } }, set(v) { try { v ? sessionStorage.setItem('mn_token', v) : sessionStorage.removeItem('mn_token'); } catch (e) {} } };
+let token = null, demo = false, me = {}, news = [], base = null, tested = '', past = [], future = [], openBlock = null, pvT, msgT, snapT, lastSnap;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const blank = () => ({ id: uid(), subject: '', preheader: '', theme: 'navy', utm: true, blocks: [
+  { type: 'text', text: 'नमस्ते [नाम],\n\nइस अंक की चुनिंदा खबरें यहाँ पढ़ें।' },
+  { type: 'button', text: 'स्वतंत्र पत्रकारिता आपके साथ से चलती है।', label: 'सदस्य बनें', link: JOIN }] });
+let issue = blank();
+
+/* ---- सर्वर ---- */
+const pic = (c, n) => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="${c}"/><text x="600" y="345" font-size="90" fill="#fff" text-anchor="middle">${n}</text></svg>`);
+const dd = {}; let dAuto = { on: false, day: 'daily', hour: 7, count: 6 };
+const DEMO = {
+  status: () => ({ role: 'admin', connected: true, subscribers: 4200, fresh: 180, left: 22, testEmails: ['demo@example.com'] }),
+  latest: () => ['dalit', 'tribal-news', 'education', 'politics', 'labour', 'environment', 'health', 'dalit'].map((s, i) => ({ url: 'https://www.themooknayak.com/' + s + '/' + (i + 1), title: 'नमूना शीर्षक ' + (i + 1) + ': यहाँ आपकी वेबसाइट की असली खबर दिखेगी', image: pic(['#35546f', '#7a3b2e', '#3f6446', '#6a5a2c', '#51456f'][i % 5], 'फोटो ' + (i + 1)), date: new Date(Date.now() - i * 36e5).toISOString() })),
+  stories: a => a.urls.map(u => ({ url: u, title: 'नमूना खबर', summary: 'नमूना सारांश: यह लाइन खबर के पेज से अपने आप आएगी और आप इसे बदल सकेंगे।', image: '' })),
+  audiences: () => [{ type: 'tag', id: 1, name: 'पहले 500 पाठक', count: 500 }, { type: 'tag', id: 2, name: 'दिल्ली', count: 860 }, { type: 'segment', id: 3, name: 'सक्रिय पाठक', count: null }],
+  drafts: () => Object.values(dd).map(d => ({ id: d.issue.id, subject: d.issue.subject, updated: d.updated })),
+  draftGet: a => structuredClone(dd[a.id]), draftDelete: a => delete dd[a.id],
+  draftSave: a => { const updated = Date.now(); dd[a.issue.id] = { issue: structuredClone(a.issue), updated }; return { updated }; },
+  test: a => a.to + ' (डेमो, असल में नहीं भेजा)', kitDraft: () => ({ status: 'draft' }), send: a => ({ status: 'scheduled', sendAt: a.sendAt }),
+  history: () => [{ id: 9, subject: 'नमूना: आने वाला अंक', status: 'scheduled', sendAt: new Date(Date.now() + 864e5).toISOString() }, { id: 8, subject: 'नमूना: पिछला अंक', status: 'completed', sendAt: new Date(Date.now() - 2 * 864e5).toISOString() }],
+  stats: () => ({ recipients: 4120, opened: 1566, clicks: 402, left: 5 }), unschedule: () => true,
+  autoGet: () => dAuto, autoSet: a => dAuto = a
+};
+async function api(action, args) {
+  if (demo) { await new Promise(r => setTimeout(r, 150)); return DEMO[action](args || {}); }
+  let res;
+  try {
+    // text/plain रखने से ब्राउज़र Google Apps Script से सीधे बात कर पाता है
+    res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(action === 'login' ? { action, password: args } : { action, args: args || {}, token }) }).then(r => r.json());
+  } catch (e) {
+    throw new Error(action === 'send' ? 'सर्वर से जवाब नहीं मिला। दोबारा भेजने से पहले "भेजे गए" और Kit में देखें कि अंक तय तो नहीं हो गया।' : 'सर्वर से संपर्क नहीं हुआ। इंटरनेट और config.js का लिंक जाँचें।');
+  }
+  if (!res.ok) { if (res.auth) showLogin(); throw new Error(res.error); }
+  return res.data;
+}
+function say(text, kind) {
+  const m = $('msg'); clearTimeout(msgT); m.textContent = text; m.className = kind || '';
+  try { m.hidePopover(); } catch (e) {} try { m.showPopover(); } catch (e) {}
+  msgT = setTimeout(() => { try { m.hidePopover(); } catch (e) {} }, kind === 'bad' ? 9000 : 4500);
+}
+async function busy(btn, text, work) {
+  const old = btn.textContent; btn.disabled = true; btn.textContent = text;
+  try { return await work(); } catch (e) { say(e.message, 'bad'); } finally { btn.disabled = false; btn.textContent = old; if ($('app').hidden === false) check(); }
+}
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k in e && k !== 'list' ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null)); return e;
+}
+
+/* ---- ईमेल ---- */
+const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\{(?=[{%])/g, '&#123;');
+const web = u => { try { const x = new URL(String(u || '').trim()); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } };
+function link(u) {
+  u = web(u); if (!u || !issue.utm) return u;
+  const x = new URL(u); if (!/(^|\.)themooknayak\.com$/.test(x.hostname)) return u;
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  x.searchParams.set('utm_source', 'newsletter'); x.searchParams.set('utm_medium', 'email'); x.searchParams.set('utm_campaign', 'newsletter-' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()));
+  return x.href;
+}
+function img(u, w) {
+  if (demo && /^data:image\/svg/.test(u || '')) return u;
+  u = web(u); return /^https:\/\/[^/]*assettype\.com\/[^?]+$/.test(u) ? u + '?w=' + (w || 1200) + '&ar=40:21&auto=format,compress&mode=crop' : u;
+}
+const yt = u => (String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/(?:shorts|live|embed)\/)([\w-]{11})/) || [])[1] || '';
+const THEMES = {
+  navy: { head: '#082948', on: '#ffffff', title: '#082948', act: '#d40000', logo: true },
+  blue: { head: '#1d4aa3', on: '#ffffff', title: '#14316d', act: '#1d4aa3', logo: true },
+  print: { head: '#ffffff', on: '#111111', title: '#111111', act: '#a10000', logo: false }
+};
+function build(mode) { // mode: 'kit' में पाठक का नाम Kit भरता है
+  const T = THEMES[issue.theme] || THEMES.navy, F = "font-family:Mukta,'Noto Sans Devanagari','Nirmala UI',Arial,sans-serif;";
+  const name = mode === 'kit' ? '{{ subscriber.first_name | strip | default: "पाठक" }}' : 'पाठक';
+  const txt = s => esc(s).replace(/\[नाम\]/g, name).replace(/\n/g, '<br>');
+  const td = (pad, x, more) => `<tr><td style="padding:${pad};${more || ''}">${x}</td></tr>`;
+  const more = u => /\/\/en\./.test(u) ? 'Read the full story' : /\/\/marathi\./.test(u) ? 'सविस्तर वाचा' : 'पूरी खबर पढ़ें';
+  const R = {
+    story(b) {
+      const u = esc(link(b.url)), p = b.layout === 'text' ? '' : esc(img(b.image, b.layout === 'side' ? 400 : 1200)), big = b.layout === 'lead';
+      const body = `<h2 style="${F}font-size:${big ? 26 : 19}px;line-height:1.4;margin:0 0 6px;font-weight:700"><a href="${u}" style="color:${T.title};text-decoration:none">${esc(b.title)}</a></h2>${b.summary ? `<p style="${F}font-size:16px;line-height:1.6;color:#33424f;margin:0 0 8px">${esc(b.summary)}</p>` : ''}<p style="${F}font-size:16px;margin:0"><a href="${u}" style="color:${T.act};font-weight:700">${more(b.url)}</a></p>`;
+      if (b.layout === 'side' && p) return td('20px 20px 0', `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="34%" valign="top" style="padding:4px 14px 0 0"><a href="${u}"><img src="${p}" alt="" width="180" style="display:block;width:100%;height:auto;border:0"></a></td><td valign="top">${body}</td></tr></table>`);
+      return td('20px 20px 0', (p ? `<a href="${u}"><img src="${p}" alt="" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0;margin:0 0 12px"></a>` : '') + body);
+    },
+    text: b => td('22px 20px 0', `<p style="${F}font-size:17px;line-height:1.7;color:#14212e;margin:0">${txt(b.text)}</p>`),
+    heading: b => td('30px 20px 0', `<h3 style="${F}font-size:20px;line-height:1.3;color:${T.title};margin:0;padding:0 0 6px;border-bottom:3px solid ${T.act}">${esc(b.text)}</h3>`),
+    image(b) {
+      const p = demo && /^data:/.test(b.image) ? b.image : web(b.image); if (!p) return '';
+      const i = `<img src="${esc(p)}" alt="${esc(b.text)}" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0">`, u = esc(link(b.link));
+      return td('22px 20px 0', (u ? `<a href="${u}">${i}</a>` : i) + (b.text ? `<p style="${F}font-size:14px;color:#526170;margin:6px 0 0">${esc(b.text)}</p>` : ''));
+    },
+    video(b) {
+      const v = yt(b.link); if (!v) return ''; const u = 'https://www.youtube.com/watch?v=' + v;
+      return td('22px 20px 0', `<a href="${u}"><img src="https://i.ytimg.com/vi/${v}/hqdefault.jpg" alt="" width="560" style="display:block;width:100%;max-width:560px;height:auto;border:0"></a><p style="${F}font-size:19px;line-height:1.4;font-weight:700;margin:10px 0 0"><a href="${u}" style="color:${T.title};text-decoration:none">${esc(b.text)}</a></p><p style="${F}font-size:16px;margin:4px 0 0"><a href="${u}" style="color:${T.act};font-weight:700">▶ वीडियो देखें</a></p>`);
+    },
+    quote: b => td('28px 30px 0', `<p style="${F}font-size:22px;line-height:1.5;color:${T.title};margin:0;font-weight:700">“${txt(b.text)}”</p>${b.by ? `<p style="${F}font-size:16px;color:#526170;margin:6px 0 0">${esc(b.by)}</p>` : ''}`),
+    button(b) { const u = esc(link(b.link)); return u ? `<tr><td align="center" style="padding:32px 20px 0">${b.text ? `<p style="${F}font-size:17px;line-height:1.6;color:#14212e;margin:0 0 14px">${txt(b.text)}</p>` : ''}<a href="${u}" style="${F}display:inline-block;background:${T.act};color:#ffffff;font-size:18px;font-weight:700;text-decoration:none;padding:12px 28px">${esc(b.label)}</a></td></tr>` : ''; },
+    line: () => td('24px 20px 0', '<div style="border-top:1px solid #c9d2da;font-size:1px;line-height:1px">&nbsp;</div>')
+  };
+  const date = new Date().toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const head = T.logo ? `<img src="${LOGO}" alt="द मूकनायक" width="200" style="display:block;margin:0 auto;border:0;width:200px;height:auto">` : 'द मूकनायक';
+  const f = (u, t) => `<a href="${u}" style="color:${T.title}">${t}</a>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#ffffff"><tr><td align="center" bgcolor="${T.head}" style="background:${T.head};padding:18px${T.logo ? '' : ';border-bottom:4px double #111111'}"><a href="https://www.themooknayak.com/" style="${F}color:${T.on};font-size:${T.logo ? 24 : 40}px;line-height:1.3;font-weight:700;text-decoration:none">${head}</a><p style="${F}font-size:14px;color:${T.on};margin:6px 0 0">${date}</p></td></tr>
+${issue.blocks.map(b => R[b.type] ? R[b.type](b) : '').join('\n')}
+<tr><td align="center" style="padding:32px 20px 24px;${F}font-size:14px;color:#526170">${f('https://www.themooknayak.com/', 'वेबसाइट')} &nbsp; ${f('https://www.youtube.com/c/TheMooknayakhindi', 'YouTube')} &nbsp; ${f('https://www.instagram.com/the_mooknayak/', 'Instagram')} &nbsp; ${f('https://www.facebook.com/TheMooknayak101/', 'Facebook')} &nbsp; ${f('https://twitter.com/The_Mooknayak', 'X')}</td></tr></table>`;
+}
+const pack = mode => ({ id: issue.id, subject: issue.subject.trim().replace(/\{(?=[{%])/g, '{ '), preheader: issue.preheader.trim().replace(/\{(?=[{%])/g, '{ '), html: build(mode) });
+
+/* ---- जाँच और झलक ---- */
+function check() {
+  const L = [], add = (k, t) => L.push([k, t]), s = issue.subject.trim(), st = issue.blocks.filter(b => b.type === 'story');
+  if (!s) add('bad', 'विषय लिखें।'); else if ([...s].length > 70) add('warn', 'विषय लंबा है, मोबाइल पर कट जाएगा।');
+  if (/\[नाम\]/.test(s + issue.preheader)) add('bad', '[नाम] सिर्फ़ लेख के अंदर काम करता है, विषय या झलक में नहीं।');
+  if (!issue.preheader.trim()) add('warn', 'झलक खाली है।');
+  if (!issue.blocks.length) add('bad', 'अंक खाली है।'); else if (!st.length) add('warn', 'अंक में कोई खबर नहीं है।');
+  if (st.some(b => !b.title.trim() || !web(b.url))) add('bad', 'किसी खबर का शीर्षक या लिंक नहीं है।');
+  if (st.some(b => b.layout !== 'text' && !img(b.image))) add('warn', 'किसी खबर में फोटो नहीं है।');
+  if (st.some(b => !(b.summary || '').trim())) add('warn', 'किसी खबर में सारांश नहीं है।');
+  issue.blocks.forEach(b => {
+    if (b.type === 'image' && !img(b.image)) add('bad', 'फोटो वाले हिस्से में सही लिंक डालें।');
+    if (b.type === 'video' && !yt(b.link)) add('bad', 'वीडियो में YouTube का सही लिंक डालें।');
+    if (b.type === 'button' && (!web(b.link) || !(b.label || '').trim())) add('bad', 'बटन का नाम और लिंक भरें।');
+    if (['text', 'heading', 'quote'].includes(b.type) && !(b.text || '').trim()) add('bad', 'कोई हिस्सा खाली है, उसे भरें या हटाएँ।');
+  });
+  const kb = new Blob([build('kit')]).size / 1024;
+  if (!demo && kb > 95) add('warn', 'ईमेल ' + Math.round(kb) + ' KB का है। करीब 102 KB के बाद Gmail उसे काट देता है।');
+  if (!L.length) add('ok', 'सब ठीक है, अंक तैयार है।');
+  $('checks').replaceChildren(...L.map(([k, t]) => h('li', { className: k, textContent: t })));
+  const stop = L.some(x => x[0] === 'bad');
+  $('test').disabled = stop; $('kitDraft').disabled = stop || !me.connected; $('send').disabled = stop || !me.connected || me.role !== 'admin';
+  $('send').title = me.role === 'editor' ? 'भेजने के लिए एडमिन पासवर्ड से लॉगिन करें' : '';
+  $('slen').textContent = s ? [...s].length + ' अक्षर' : ''; $('undo').disabled = past.length < 2; $('redo').disabled = !future.length;
+}
+function snap() { const j = JSON.stringify(issue); if (j === past[past.length - 1]) return; past.push(j); if (past.length > 60) past.shift(); future = []; if (!demo) store.set('work', { issue, base }); check(); }
+function changed(now) {
+  clearTimeout(pvT); pvT = setTimeout(() => {
+    $('frame').srcdoc = '<!DOCTYPE html><meta charset="utf-8"><base target="_blank"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;700&display=swap"><body style="margin:0">' + build(); check();
+  }, now ? 0 : 300);
+  clearTimeout(snapT); now ? snap() : snapT = setTimeout(snap, 700);
+}
+function fill() { ['subject', 'preheader', 'theme'].forEach(k => $(k).value = issue[k]); $('utm').checked = issue.utm; drawNews(); drawBlocks(); changed(true); }
+function load(i, b) { clearTimeout(snapT); issue = i; base = b || null; past = []; future = []; openBlock = null; tested = ''; fill(); }
+function time(to, from) { if (!to.length) return; clearTimeout(snapT); from(); issue = JSON.parse(past[past.length - 1]); openBlock = null; ['subject', 'preheader', 'theme'].forEach(k => $(k).value = issue[k]); $('utm').checked = issue.utm; drawNews(); drawBlocks(); changed(); clearTimeout(snapT); if (!demo) store.set('work', { issue, base }); check(); }
+
+/* ---- खबरें ---- */
+const SEC = { dalit: 'दलित', 'dalit-news': 'दलित', 'tribal-news': 'आदिवासी', education: 'शिक्षा', health: 'स्वास्थ्य', 'farmer-news': 'किसान', environment: 'पर्यावरण', 'lgbtq-news': 'LGBTQ', 'discussion-interview': 'विमर्श', 'fact-check': 'फैक्ट चेक', politics: 'राजनीति', governance: 'गवर्नेंस', labour: 'मजदूर', bharat: 'भारत', india: 'भारत' };
+const sec = u => { const s = u.split('/')[3] || ''; return SEC[s] || s; };
+const when = d => { const x = new Date(d); return d && !isNaN(x) ? x.toLocaleString('hi-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : ''; };
+function drawNews() {
+  const q = $('find').value.trim().toLowerCase(), s = $('section').value;
+  const list = news.filter(n => (!s || sec(n.url) === s) && (!q || n.title.toLowerCase().includes(q)));
+  $('news').replaceChildren(...list.map(n => {
+    const has = issue.blocks.some(b => b.url === n.url);
+    const b = h('button', { disabled: has }, h('img', { src: img(n.image, 200), alt: '', loading: 'lazy' }), h('span', {}, n.title, h('small', {}, has ? 'अंक में जुड़ गई' : sec(n.url) + ', ' + when(n.date))));
+    b.onclick = () => addStory(n); return h('li', {}, b);
+  }));
+  if (!list.length) $('news').append(h('li', { className: 'empty' }, news.length ? 'इस खोज में कोई खबर नहीं मिली।' : 'हाल की कोई खबर नहीं मिली। नीचे लिंक से जोड़ें।'));
+}
+async function loadNews() {
+  const ed = $('edition').value; $('news').replaceChildren(h('li', { className: 'empty' }, 'खबरें आ रही हैं…'));
+  try { const got = await api('latest', { edition: ed }); if (ed !== $('edition').value) return; news = got; } catch (e) { news = []; say(e.message, 'bad'); }
+  $('section').replaceChildren(h('option', { value: '' }, 'सभी विषय'), ...[...new Set(news.map(n => sec(n.url)))].map(x => h('option', { value: x }, x))); drawNews();
+}
+const MAX = 15, count = () => issue.blocks.filter(b => b.type === 'story').length;
+function insert(b) { // बटन और उसके बाद के हिस्से नीचे ही रहें
+  let i = issue.blocks.length; while (i && issue.blocks[i - 1].type === 'button') i--;
+  issue.blocks.splice(i, 0, b);
+}
+async function addStory(n) {
+  if (issue.blocks.some(b => b.url === n.url)) return say('यह खबर पहले से जुड़ी है।');
+  if (count() >= MAX) return say('एक अंक में ' + MAX + ' खबरें काफ़ी हैं।', 'bad');
+  const b = { type: 'story', layout: count() ? 'side' : 'lead', url: n.url, title: n.title, summary: n.summary || '', image: n.image || '' };
+  insert(b); if (!issue.subject) $('subject').value = issue.subject = b.title.slice(0, 150);
+  drawNews(); drawBlocks(); changed(true); say('खबर जुड़ गई।');
+  if (!b.summary) try { const [x] = await api('stories', { urls: [b.url] }); if (issue.blocks.includes(b)) { b.summary = b.summary || x.summary || ''; b.image = b.image || x.image || ''; if (!$('blocks').contains(document.activeElement)) drawBlocks(); if (!future.length) past[past.length - 1] = JSON.stringify(issue); changed(); } } catch (e) { say('सारांश नहीं मिला, आप खुद लिख सकते हैं।'); }
+}
+async function quick() {
+  if (!news.length) return say('पहले खबरें आने दें।');
+  if (count() && !confirm('मौजूदा अंक की खबरें हटाकर ताज़ा खबरों से नया अंक बनाएँ?')) return;
+  const seen = new Set(), first = news.filter(n => !seen.has(sec(n.url)) && seen.add(sec(n.url))), pick = first.concat(news.filter(n => !first.includes(n))).slice(0, 6);
+  const full = await api('stories', { urls: pick.map(n => n.url) }), fresh = blank();
+  fresh.theme = issue.theme; fresh.subject = pick[0].title.slice(0, 150); fresh.preheader = pick[1] ? pick[1].title.slice(0, 150) : '';
+  fresh.blocks.splice(1, 0, ...pick.map((n, i) => ({ type: 'story', layout: i ? 'side' : 'lead', url: n.url, title: n.title, summary: full[i].summary || '', image: n.image || full[i].image || '' })));
+  load(fresh); say('अंक तैयार है। अब इसे जाँचें और बदलें।', 'good');
+}
+
+/* ---- हिस्से ---- */
+const NAME = { story: 'खबर', text: 'लेख', heading: 'खंड', image: 'फोटो', video: 'वीडियो', quote: 'उद्धरण', button: 'बटन', line: 'लकीर' };
+const FIELDS = { story: [['title', 'शीर्षक', 2], ['summary', 'सारांश', 3], ['image', 'फोटो का लिंक'], ['url', 'खबर का लिंक']], text: [['text', 'लेख। [नाम] लिखने पर पाठक का नाम आएगा', 5]], heading: [['text', 'खंड का नाम']], image: [['image', 'फोटो का लिंक'], ['text', 'कैप्शन'], ['link', 'क्लिक पर खुलने वाला लिंक']], video: [['link', 'YouTube का लिंक'], ['text', 'वीडियो का शीर्षक']], quote: [['text', 'उद्धरण', 3], ['by', 'किसने कहा']], button: [['text', 'बटन के ऊपर की लाइन'], ['label', 'बटन का नाम'], ['link', 'बटन का लिंक']], line: [] };
+let dragging = null;
+const label = b => b.title || b.text || b.label || (b.type === 'line' ? '' : 'खाली');
+function move(i, to) { const [x] = issue.blocks.splice(i, 1); issue.blocks.splice(to, 0, x); drawBlocks(); changed(true); }
+function drawBlocks() {
+  $('blocks').replaceChildren(...issue.blocks.map((b, i) => {
+    const title = h('span', {}, label(b)), open = openBlock === b;
+    const name = h('button', { className: 'name', 'aria-expanded': open }, h('b', {}, NAME[b.type]), title);
+    name.onclick = () => { openBlock = open ? null : b; drawBlocks(); };
+    const ic = (t, l, off, fn) => { const x = h('button', { className: 'ic', textContent: t, title: l, 'aria-label': l, disabled: off }); x.onclick = fn; return x; };
+    const grip = h('span', { className: 'grip', draggable: true, title: 'खींचकर जगह बदलें', 'aria-hidden': 'true' }, '⠿');
+    const li = h('li', {}, h('div', { className: 'bh' }, grip, name, ic('↑', 'ऊपर करें', !i, () => move(i, i - 1)), ic('↓', 'नीचे करें', i === issue.blocks.length - 1, () => move(i, i + 1)),
+      ic('⧉', 'कॉपी बनाएँ', b.type === 'story', () => { issue.blocks.splice(i + 1, 0, { ...b }); drawBlocks(); changed(true); }),
+      ic('✕', 'हटाएँ', false, () => { issue.blocks.splice(i, 1); drawNews(); drawBlocks(); changed(true); })));
+    grip.ondragstart = e => { dragging = i; li.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.setDragImage(li, 10, 10); };
+    grip.ondragend = () => { dragging = null; drawBlocks(); };
+    li.ondragover = e => { if (dragging === null) return; e.preventDefault(); li.classList.add('over'); };
+    li.ondragleave = () => li.classList.remove('over');
+    li.ondrop = e => { if (dragging === null) return; e.preventDefault(); const from = dragging; dragging = null; move(from, from < i ? i - 1 : i); };
+    if (open) {
+      const body = h('div', { className: 'bb' });
+      if (b.type === 'story') { const s = h('select', { 'aria-label': 'खबर का आकार' }, ...[['lead', 'बड़ी फोटो और शीर्षक'], ['side', 'छोटी फोटो बगल में'], ['text', 'बिना फोटो']].map(([v, t]) => h('option', { value: v }, t))); s.value = b.layout; s.onchange = () => { b.layout = s.value; changed(true); }; body.append(s); }
+      FIELDS[b.type].forEach(([k, l, rows]) => {
+        const val = /^data:/.test(b[k] || '') ? '' : b[k] || '', f = h(rows ? 'textarea' : 'input', { value: val, placeholder: l, 'aria-label': l }); if (rows) f.rows = rows;
+        f.oninput = () => { b[k] = f.value; title.textContent = label(b); changed(); }; body.append(f);
+      });
+      li.append(body);
+    }
+    return li;
+  }));
+  if (!issue.blocks.length) $('blocks').append(h('li', { className: 'empty' }, 'खबरों की सूची से कोई खबर चुनें या नीचे से नया हिस्सा जोड़ें।'));
+}
+
+/* ---- इमेज कार्ड ---- */
+const loadImg = u => new Promise(ok => { if (!u) return ok(null); const i = new Image(), t = setTimeout(() => ok(null), 6000); i.crossOrigin = 'anonymous'; i.onload = () => { clearTimeout(t); ok(i); }; i.onerror = () => { clearTimeout(t); ok(null); }; i.src = u; });
+async function drawCard() {
+  const c = $('card'), x = c.getContext('2d'), T = THEMES[issue.theme] || THEMES.navy, dark = T.logo, st = issue.blocks.filter(b => b.type === 'story'), W = 1080, F = 'Mukta,"Noto Sans Devanagari",sans-serif';
+  await Promise.all([document.fonts.load('700 48px Mukta', 'खबर'), document.fonts.load('400 32px Mukta', 'खबर')]).catch(() => {});
+  const photo = await loadImg(st[0] && img(st[0].image)), fg = dark ? '#fff' : '#111';
+  x.fillStyle = T.head; x.fillRect(0, 0, W, 1350); x.textBaseline = 'alphabetic'; x.fillStyle = fg;
+  x.font = '700 66px ' + F; x.textAlign = 'left'; x.fillText('द मूकनायक', 60, 100);
+  x.font = '400 32px ' + F; x.textAlign = 'right'; x.fillText(new Date().toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }), W - 60, 96); x.textAlign = 'left';
+  let y = 140;
+  if (photo) { const hh = 500, k = Math.max(W / photo.width, hh / photo.height), w = W / k, v = hh / k; x.drawImage(photo, (photo.width - w) / 2, (photo.height - v) / 2, w, v, 0, y, W, hh); y += hh; }
+  const lines = (t, size, bold, max, width) => { x.font = (bold ? 700 : 400) + ' ' + size + 'px ' + F; const out = []; let l = ''; for (const w of t.split(/\s+/)) { if (l && x.measureText(l + ' ' + w).width > width) { out.push(l); l = w; } else l = l ? l + ' ' + w : w; } out.push(l); if (out.length > max) { out.length = max; let e = out[max - 1]; while (e && x.measureText(e + '…').width > width) e = e.slice(0, -1); out[max - 1] = e.trim() + '…'; } return out; };
+  st.slice(0, 5).forEach((s, i) => {
+    const size = i ? 34 : 52, L = lines(s.title, size, !i, i ? 2 : 3, W - 120), hgt = L.length * size * 1.4 + (i ? 34 : 44); if (y + hgt > 1255) return;
+    if (i) { x.fillStyle = dark ? '#ffffff55' : '#00000044'; x.fillRect(60, y + 18, W - 120, 2); }
+    x.fillStyle = fg; y += i ? 24 : 30; L.forEach(l => { y += size * 1.4; x.fillText(l, 60, y - size * .3); }); y += 10;
+  });
+  x.fillStyle = dark && issue.theme !== 'navy' ? '#0d2a66' : T.act; x.fillRect(0, 1270, W, 80); x.fillStyle = '#fff'; x.font = '700 34px ' + F; x.fillText('पूरी खबरें पढ़ें: themooknayak.com', 60, 1322);
+}
+function save(blob, name) { const a = h('a', { href: URL.createObjectURL(blob), download: name }); a.target = ''; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+/* ---- सूचियाँ ---- */
+const loading = n => h('tr', {}, h('td', { colSpan: n }, 'सूची आ रही है…')), none = (n, t) => h('tr', {}, h('td', { colSpan: n }, t));
+const num = n => n == null ? '' : Number(n).toLocaleString('en-IN');
+async function showDrafts() {
+  $('dRows').replaceChildren(loading(3));
+  try {
+    const list = await api('drafts');
+    $('dRows').replaceChildren(...list.map(d => {
+      const o = h('button', { className: 'btn' }, 'खोलें'), x = h('button', { className: 'btn' }, 'हटाएँ');
+      o.onclick = () => busy(o, 'रुकिए…', async () => { const r = await api('draftGet', { id: d.id }); load(r.issue, r.updated); tab('make'); });
+      x.onclick = () => { if (confirm('"' + d.subject + '" को हमेशा के लिए हटाएँ?')) busy(x, 'रुकिए…', async () => { await api('draftDelete', { id: d.id }); if (issue.id === d.id) base = null; showDrafts(); }); };
+      return h('tr', {}, h('td', {}, d.subject || '(बिना विषय)', d.auto ? h('div', { className: 'hint' }, 'अपने आप बना') : null), h('td', {}, when(d.updated)), h('td', {}, h('div', { className: 'row end' }, o, x)));
+    }));
+    if (!list.length) $('dRows').append(none(3, 'अभी कोई ड्राफ़्ट नहीं है। अंक बनाकर "ड्राफ़्ट सहेजें" दबाएँ।'));
+  } catch (e) { $('dRows').replaceChildren(); say(e.message, 'bad'); }
+}
+const STAT = { draft: 'ड्राफ़्ट', scheduled: 'समय तय है', sending: 'भेजा जा रहा है', completed: 'भेजा गया', aborted: 'रुका हुआ' };
+async function showSent() {
+  const s = (n, t) => h('div', {}, h('b', {}, n == null ? 'पता नहीं' : num(n)), t);
+  $('stats').replaceChildren(s(me.subscribers, 'सब्सक्राइबर'), s(me.fresh, '30 दिन में जुड़े'), s(me.left, '30 दिन में हटे'));
+  $('sRows').replaceChildren(loading(7));
+  try {
+    const list = await api('history'); let k = 0;
+    $('sRows').replaceChildren(...list.map(b => {
+      const c = [1, 2, 3].map(() => h('td', { className: 'n' })), last = h('td', {});
+      if (b.status === 'scheduled' && me.role === 'admin') { const x = h('button', { className: 'btn' }, 'रोकें'); x.onclick = () => busy(x, 'रुकिए…', async () => { await api('unschedule', { id: b.id }); say('रोक दिया। अब यह Kit में ड्राफ़्ट है।', 'good'); showSent(); }); last.append(x); }
+      if (b.status === 'completed') {
+        const get = async () => { const r = await api('stats', { id: b.id }), pc = r.recipients ? ' (' + Math.round(r.opened / r.recipients * 100) + '%)' : ''; [num(r.recipients), num(r.opened) + pc, num(r.clicks)].forEach((v, i) => c[i].textContent = v); last.replaceChildren(); };
+        const x = h('button', { className: 'btn' }, 'आँकड़े'); x.onclick = () => busy(x, 'रुकिए…', get); last.append(x);
+        if (k++ < 5) get().catch(() => {});
+      }
+      return h('tr', {}, h('td', {}, b.subject), h('td', {}, STAT[b.status] || b.status), h('td', {}, when(b.sendAt || b.createdAt)), ...c, last);
+    }));
+    if (!list.length) $('sRows').append(none(7, 'अभी कोई न्यूज़लेटर नहीं है।'));
+  } catch (e) { $('sRows').replaceChildren(); say(e.message, 'bad'); }
+}
+async function showAuto() {
+  try { const a = await api('autoGet'); $('aOn').checked = a.on; $('aDay').value = a.day; $('aHour').value = a.hour; $('aCount').value = a.count; } catch (e) { say(e.message, 'bad'); }
+  $('aSave').disabled = me.role !== 'admin';
+}
+function tab(t) {
+  ['make', 'drafts', 'sent', 'auto'].forEach(x => $(x).hidden = x !== t); $('panes').hidden = t !== 'make';
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.t === t));
+  ({ drafts: showDrafts, sent: showSent, auto: showAuto }[t] || (() => {}))();
+}
+
+/* ---- बटन ---- */
+['subject', 'preheader'].forEach(k => $(k).oninput = () => { issue[k] = $(k).value; changed(); });
+$('theme').onchange = () => { issue.theme = $('theme').value; changed(true); };
+$('utm').onchange = () => { issue.utm = $('utm').checked; changed(true); };
+$('edition').onchange = loadNews; $('section').onchange = $('find').oninput = drawNews;
+$('quick').onclick = () => busy($('quick'), 'बन रहा है…', quick);
+$('addLink').onclick = () => busy($('addLink'), 'रुकिए…', async () => { const [s] = await api('stories', { urls: [$('link').value.trim()] }); if (s.error) throw new Error(s.error); await addStory(s); $('link').value = ''; });
+$('add').onchange = () => { const t = $('add').value; $('add').value = ''; if (!t) return; const b = { type: t }; if (t === 'button') issue.blocks.push(b); else insert(b); openBlock = b; drawBlocks(); changed(true); const f = $('blocks').querySelector('.bb input,.bb textarea'); if (f) f.focus(); };
+$('undo').onclick = () => { snap(); if (past.length > 1) time(past, () => future.push(past.pop())); };
+$('redo').onclick = () => time(future, () => past.push(future.pop()));
+$('fresh').onclick = () => { if (!count() || confirm('नया अंक शुरू करें? जो ड्राफ़्ट में नहीं सहेजा, वह हट जाएगा।')) load(blank()); };
+$('phone').onclick = () => $('phone').textContent = $('frame').classList.toggle('phone') ? 'पूरी चौड़ाई में देखें' : 'मोबाइल पर देखें';
+$('save').onclick = () => busy($('save'), 'सहेज रहे हैं…', async () => {
+  const id = issue.id, sent = structuredClone(issue); delete sent.auto;
+  const r = await api('draftSave', { issue: sent, base }); if (issue.id === id) { base = r.updated; if (!demo) store.set('work', { issue, base }); } say('ड्राफ़्ट सहेज लिया।', 'good');
+});
+$('test').onclick = () => { $('testTo').replaceChildren(...(me.testEmails || []).map(x => h('option', { value: x }, x))); $('testDlg').showModal(); };
+$('testGo').onclick = () => busy($('testGo'), 'भेज रहे हैं…', async () => { const mark = JSON.stringify(issue), to = await api('test', { issue: pack(), to: $('testTo').value }); tested = mark; $('testDlg').close(); say('टेस्ट भेजा: ' + to, 'good'); });
+$('more').onclick = () => { $('moreDlg').showModal(); drawCard(); };
+$('png').onclick = () => { try { $('card').toBlob(b => save(b, 'mooknayak-newsletter.png')); } catch (e) { say('इमेज नहीं बन पाई।', 'bad'); } };
+$('html').onclick = () => save(new Blob(['<!DOCTYPE html><html lang="hi"><meta charset="utf-8"><title>' + esc(issue.subject) + '</title><body style="margin:0">' + build() + '</body></html>'], { type: 'text/html' }), 'mooknayak-newsletter.html');
+$('wa').onclick = async () => {
+  const t = '*' + (issue.subject.trim() || 'द मूकनायक') + '*\n\n' + issue.blocks.filter(b => b.type === 'story').map(b => '▪️ ' + b.title + '\n' + b.url).join('\n\n') + '\n\nद मूकनायक: https://www.themooknayak.com/';
+  try { await navigator.clipboard.writeText(t); say('टेक्स्ट कॉपी हो गया।', 'good'); } catch (e) { say('ब्राउज़र ने कॉपी की अनुमति नहीं दी।', 'bad'); }
+};
+$('kitDraft').onclick = () => busy($('kitDraft'), 'रख रहे हैं…', async () => { await api('kitDraft', { issue: pack('kit') }); say('Kit में ड्राफ़्ट रख दिया।', 'good'); });
+let auds = [];
+function sendText() {
+  const a = auds[$('aud').value], n = a ? a.count : me.subscribers;
+  $('sendText').textContent = '"' + issue.subject.trim() + '" ' + (n != null ? num(n) + ' पाठकों को जाएगा।' : 'इस समूह के पाठकों को जाएगा।') + ' निकल जाने के बाद इसे वापस नहीं लिया जा सकता।';
+}
+$('send').onclick = async () => {
+  auds = []; $('aud').replaceChildren(h('option', { value: 'all' }, 'सभी सक्रिय सब्सक्राइबर')); sendText(); $('untested').hidden = tested === JSON.stringify(issue); $('sendDlg').showModal();
+  try { auds = await api('audiences'); $('aud').append(...auds.map((a, i) => h('option', { value: i }, (a.type === 'tag' ? 'टैग: ' : 'सेगमेंट: ') + a.name + (a.count != null ? ' (' + num(a.count) + ')' : '')))); } catch (e) { say('टैग की सूची नहीं आई: ' + e.message, 'bad'); }
+};
+$('aud').onchange = sendText;
+document.querySelectorAll('[name=when]').forEach(r => r.onchange = () => $('at').disabled = r.value === 'now');
+$('go').onclick = () => busy($('go'), 'भेज रहे हैं…', async () => {
+  const t = document.querySelector('[name=when]:checked').value === 'later' ? new Date($('at').value) : new Date(Date.now() + 3e5);
+  if (isNaN(t) || t < Date.now() + 6e4) { $('at').focus(); throw new Error('आगे का समय चुनें।'); }
+  const a = auds[$('aud').value];
+  await api('send', { issue: pack('kit'), sendAt: t.toISOString(), audience: a ? { type: a.type, id: a.id } : null });
+  $('sendDlg').close(); say('तय हो गया: ' + when(t) + ' पर निकलेगा।', 'good');
+});
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+$('aHour').append(...Array.from({ length: 24 }, (_, i) => h('option', { value: i }, (i < 4 ? 'रात ' : i < 12 ? 'सुबह ' : i < 16 ? 'दोपहर ' : i < 20 ? 'शाम ' : 'रात ') + (i % 12 || 12) + ' बजे')));
+$('aSave').onclick = () => busy($('aSave'), 'सहेज रहे हैं…', async () => { await api('autoSet', { on: $('aOn').checked, day: $('aDay').value, hour: +$('aHour').value, count: +$('aCount').value }); say($('aOn').checked ? 'ऑटो ड्राफ़्ट चालू है।' : 'ऑटो ड्राफ़्ट बंद है।', 'good'); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+document.querySelectorAll('#panes button').forEach((b, i, all) => b.onclick = () => { $('make').dataset.pane = i; all.forEach(x => x.setAttribute('aria-current', x === b)); });
+const mode = m => { document.documentElement.dataset.mode = m; $('mode').textContent = m === 'dark' ? 'हल्का रंग' : 'गहरा रंग'; store.set('mode', m); };
+$('mode').onclick = () => mode(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark');
+
+/* ---- शुरुआत ---- */
+function showLogin() { token = null; sess.set(null); document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('app').hidden = true; $('login').hidden = false; $('pwBox').hidden = !API; $('noApi').hidden = !!API; if (API) $('pw').focus(); }
+async function start() {
+  $('login').hidden = true; $('app').hidden = false; $('note').hidden = true;
+  const note = t => { $('note').textContent = t; $('note').hidden = false; };
+  if (demo) note('यह डेमो है: खबरें और आँकड़े नमूने हैं, और कुछ भी सच में नहीं भेजा जाता।');
+  const w = demo ? null : store.get('work');
+  w && w.issue && Array.isArray(w.issue.blocks) ? load(Object.assign(blank(), w.issue), w.base) : load(blank());
+  loadNews();
+  try { me = await api('status'); $('who').textContent = me.subscribers != null ? num(me.subscribers) + ' सब्सक्राइबर' : ''; if (!me.connected) note(me.error); } catch (e) { say(e.message, 'bad'); }
+  check();
+}
+$('login').querySelector('form').onsubmit = e => { e.preventDefault(); busy($('enter'), 'रुकिए…', async () => { const r = await api('login', $('pw').value); $('pw').value = ''; token = r.token; sess.set(token); demo = false; await start(); }); };
+$('demo').onclick = () => { demo = true; start(); };
+$('out').onclick = () => { demo = false; me = {}; showLogin(); };
+mode(store.get('mode') || 'light');
+token = sess.get();
+API && token ? start() : showLogin();
+</script>
+</body>
+</html>
