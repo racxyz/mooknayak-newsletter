@@ -10,7 +10,7 @@
  * इस फ़ाइल में कोई पासवर्ड या Key न लिखें।
  */
 const KIT_URL = 'https://api.kit.com/v4';
-const SENDER_NAME = 'द मूकनायक';
+const SENDER_NAME = 'The Mooknayak';
 const TZ = 'Asia/Kolkata';
 const MAX_DRAFTS = 15;
 const MAX_GROUP = 100; // सूची से चुनकर बनाए समूह में ज़्यादा से ज़्यादा इतने लोग
@@ -262,7 +262,7 @@ function autoDraft() {
     theme: 'navy', utm: true,
     blocks: [{ type: 'text', text: 'नमस्ते [नाम],\n\nआज की चुनिंदा खबरें यहाँ पढ़ें।' }].concat(pickd.map(function (n, i) {
       return { type: 'story', layout: i ? 'side' : 'lead', url: n.url, title: n.title, summary: full[i].summary || '', image: n.image || full[i].image || '' };
-    }), [{ type: 'button', text: 'स्वतंत्र पत्रकारिता आपके साथ से चलती है।', label: 'सदस्य बनें', link: 'https://rzp.io/rzp/themooknayak-membership' }])
+    }), [{ type: 'button', text: 'स्वतंत्र पत्रकारिता आपके साथ से चलती है। द मूकनायक से जुड़ें।', label: 'Join Membership', link: 'https://rzp.io/rzp/themooknayak-membership' }])
   };
   draftSave_(issue, null);
   MailApp.sendEmail(owner_(), 'न्यूज़लेटर का ड्राफ़्ट तैयार है', 'विषय: ' + issue.subject + '\n\nडैशबोर्ड में "ड्राफ़्ट" खोलकर जाँचें और भेजें।');
@@ -311,9 +311,9 @@ function direct_(issue, to) {
         // जिसने न्यूज़लेटर छोड़ दिया हो, उसे यहाँ से भी न जाए
         const sub = (kit_('get', '/subscribers?status=all&email_address=' + encodeURIComponent(x.email)).subscribers || [])[0];
         if (sub && ['cancelled', 'complained'].indexOf(sub.state) >= 0) { out.skipped.push({ email: x.email, why: 'इन्होंने न्यूज़लेटर छोड़ दिया है' }); return; }
-        const name = x.name || (sub && sub.first_name) || 'पाठक';
+        const name = x.name || (sub && sub.first_name) || '';
         cache.put(key, '1', 21600);
-        MailApp.sendEmail({ to: x.email, name: SENDER_NAME, subject: issue.subject, body: 'यह न्यूज़लेटर HTML ईमेल में देखें: https://www.themooknayak.com/', htmlBody: issue.html.split('%%NAME%%').join(escape_(name)) });
+        MailApp.sendEmail({ to: x.email, name: SENDER_NAME, subject: issue.subject, body: 'यह न्यूज़लेटर HTML ईमेल में देखें: https://www.themooknayak.com/', htmlBody: issue.html.split('%%NAME%%').join(escape_(name || 'पाठक')).split('%%NAME_EN%%').join(escape_(name || 'Reader')) });
         out.sent.push(x.email);
       } catch (e) {
         cache.remove(key);
