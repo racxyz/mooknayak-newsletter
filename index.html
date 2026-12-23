@@ -321,8 +321,9 @@ const THEMES = {
 };
 function build(mode) { // mode: 'kit' में पाठक का नाम Kit भरता है
   const T = THEMES[issue.theme] || THEMES.navy, F = "font-family:Mukta,'Noto Sans Devanagari','Nirmala UI',Arial,sans-serif;";
-  const name = mode === 'kit' ? '{{ subscriber.first_name | strip | default: "पाठक" }}' : mode === 'direct' ? '%%NAME%%' : 'पाठक';
-  const txt = s => esc(s).replace(/\[नाम\]/g, name).replace(/\n/g, '<br>');
+  // नाम न मिले तो हिंदी लेख में "पाठक", अंग्रेज़ी लेख में "Reader"
+  const name = s => { const hi = /[\u0900-\u097f]/.test(s.replace(/\[नाम\]/g, '')), w = hi ? 'पाठक' : 'Reader'; return mode === 'kit' ? `{{ subscriber.first_name | strip | default: "${w}" }}` : mode === 'direct' ? (hi ? '%%NAME%%' : '%%NAME_EN%%') : w; };
+  const txt = s => esc(s).replace(/\[नाम\]/g, name(String(s || ''))).replace(/\n/g, '<br>');
   const td = (pad, x, more) => `<tr><td style="padding:${pad};${more || ''}">${x}</td></tr>`;
   const more = u => /\/\/en\./.test(u) ? 'Read the full story' : /\/\/marathi\./.test(u) ? 'सविस्तर वाचा' : 'पूरी खबर पढ़ें';
   const R = {
@@ -348,7 +349,7 @@ function build(mode) { // mode: 'kit' में पाठक का नाम Ki
     line: () => td('24px 20px 0', '<div style="border-top:1px solid #c9d2da;font-size:1px;line-height:1px">&nbsp;</div>')
   };
   const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  const head = T.logo ? `<img src="${LOGO}" alt="द मूकनायक" width="220" style="display:block;margin:0 auto;border:0;width:220px;height:auto">` : 'द मूकनायक';
+  const head = T.logo ? `<img src="${LOGO}" alt="The Mooknayak" width="220" style="display:block;margin:0 auto;border:0;width:220px;height:auto">` : 'द मूकनायक';
   const f = (u, t) => `<a href="${u}" style="color:${T.title}">${t}</a>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;margin:0 auto;background:#ffffff"><tr><td align="center" bgcolor="${T.head}" style="background:${T.head};padding:18px${T.logo ? '' : ';border-bottom:4px double #111111'}"><a href="https://www.themooknayak.com/" style="${F}color:${T.on};font-size:${T.logo ? 24 : 40}px;line-height:1.3;font-weight:700;text-decoration:none">${head}</a><p style="${F}font-size:14px;color:${T.on};margin:6px 0 0">${date}</p></td></tr>
 ${issue.blocks.map(b => R[b.type] ? R[b.type](b) : '').join('\n')}
