@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "द मूकनायक न्यूज़रूम",
+  "version": "3.0.0",
+  "permissions": [
+    "storage",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://*.themooknayak.com/*",
+    "https://images.assettype.com/*",
+    "http://127.0.0.1/*",
+    "https://media.assettype.com/*",
+    "https://gumlet.assettype.com/*",
+    "https://images.quintype.com/*"
+  ],
+  "action": {
+    "default_title": "खबर से पाँच ग्राफ़िक्स बनाएं"
+  },
+  "background": {
+    "service_worker": "extension.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mooknayak-studio.piledivy1024.chatgpt.site/*",
+        "https://racxyz.github.io/mooknayak-newsletter/studio/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
